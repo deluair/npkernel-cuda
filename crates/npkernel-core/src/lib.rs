@@ -1,5 +1,15 @@
 //! Fixed-bandwidth product kernels for independent observations.
+#[cfg(any(feature = "cuda", feature = "cv-host-test"))]
+mod cuda;
 mod cv;
+mod input;
+pub use input::*;
+mod inference;
+pub use inference::*;
+mod grid;
+mod local;
+mod stable;
+pub use local::*;
 mod models;
 pub use cv::*;
 pub use models::*;
@@ -22,6 +32,7 @@ pub enum Fit {
 pub struct Data {
     kinds: Vec<Kind>,
     values: Vec<f64>,
+    lattice: Option<(i32, i32, i32, i32)>,
 }
 
 fn valid(k: Kind, x: f64) -> bool {
@@ -58,7 +69,28 @@ impl Data {
         {
             return Err("invalid row-major data or category code");
         }
-        Ok(Self { kinds, values })
+        // Keep integer support bounds alongside the validated data.
+        let lattice = if matches!(kinds[..], [Continuous, Unordered(_), Ordered]) {
+            values.as_chunks::<3>().0.iter().try_fold(
+                (i32::MAX, i32::MIN, i32::MAX, i32::MIN),
+                |(a, b, c, d), u| {
+                    let (x, r) = (u[0] as i32, u[2] as i32);
+                    (u[0] == x as f64 && u[0].abs() <= 1e9).then_some((
+                        a.min(x),
+                        b.max(x),
+                        c.min(r),
+                        d.max(r),
+                    ))
+                },
+            )
+        } else {
+            None
+        };
+        Ok(Self {
+            kinds,
+            values,
+            lattice,
+        })
     }
     pub fn n(&self) -> usize {
         self.values.len() / self.kinds.len()
@@ -89,8 +121,8 @@ impl Data {
                 return Err("invalid bandwidth");
             }
             parts.push(match k {
-                Continuous if b > 0. => {
-                    scale /= TAU.sqrt() * b;
+                Continuous if b > 0. && b.recip().is_finite() => {
+                    scale *= b.recip() / TAU.sqrt();
                     continuous.push(i);
                     Part::G(1. / b)
                 }
@@ -159,35 +191,6 @@ fn parallel<T: Send + Clone>(
     Ok(out)
 }
 
-// Cholesky in the lower triangle, followed by two triangular solves.
-fn solve(a: &mut [f64], b: &mut [f64]) -> Result<()> {
-    let p = b.len();
-    for i in 0..p {
-        for j in 0..=i {
-            let mut d = a[i * p + j];
-            for k in 0..j {
-                d -= a[i * p + k] * a[j * p + k]
-            }
-            if i == j {
-                if d <= a[i * p + i] * f64::EPSILON * p as f64 || !d.is_finite() {
-                    return Err("rank deficient weighted design");
-                }
-                a[i * p + i] = d.sqrt()
-            } else {
-                a[i * p + j] = d / a[j * p + j];
-                b[i] -= a[i * p + j] * b[j]
-            }
-        }
-        b[i] /= a[i * p + i]
-    }
-    for i in (0..p).rev() {
-        for j in i + 1..p {
-            b[i] -= a[j * p + i] * b[j]
-        }
-        b[i] = finite(b[i] / a[i * p + i])?
-    }
-    Ok(())
-}
 impl Kernel<'_> {
     #[inline(always)]
     fn weight(&self, a: &[f64], b: &[f64]) -> f64 {
@@ -237,58 +240,36 @@ impl Kernel<'_> {
         if loo && !std::ptr::eq(q, self.x) {
             return Err("leave-one-out requires training data as query");
         }
-        let p = 1 + self.continuous.len();
-        parallel(q.n(), 0., |start, out| {
-            if fit == Fit::Constant && derivative.is_none() {
-                return self.nw(y, q, start, out, loo);
+        if fit == Fit::Linear {
+            return Ok(self
+                .local(y, q, loo, derivative)?
+                .iter()
+                .map(|v| v.estimate)
+                .collect());
+        }
+        if derivative.is_none() {
+            if let Some(result) = self.grid(y, q, loo, |m, _| m) {
+                return result;
             }
-            let mut a = vec![0.; p * p];
-            let mut b = vec![0.; p];
-            let mut z = vec![1.; p];
+            return parallel(q.n(), 0., |start, out| self.nw(y, q, start, out, loo));
+        }
+        let k = derivative.unwrap();
+        parallel(q.n(), 0., |start, out| {
+            let mut weights = vec![0.; y.len()];
             for (i, v) in out.iter_mut().enumerate() {
-                let r = start + i;
-                let u = q.row(r);
-                a.fill(0.);
-                b.fill(0.);
-                let (mut sw, mut sy, mut sd, mut sdy) = (0., 0., 0., 0.);
-                for (j, t) in self.x.rows().enumerate() {
-                    if loo && j == r {
-                        continue;
-                    }
-                    let w = self.weight(u, t);
-                    if fit == Fit::Constant {
-                        let k = derivative.unwrap();
-                        let d = (t[k] - u[k]) / self.h[k].powi(2);
-                        sw += w;
-                        sy += w * y[j];
-                        sd += w * d;
-                        sdy += w * d * y[j];
-                    } else {
-                        for (l, &k) in self.continuous.iter().enumerate() {
-                            z[l + 1] = (t[k] - u[k]) / self.h[k]
-                        }
-                        for l in 0..p {
-                            let wz = w * z[l];
-                            b[l] += wz * y[j];
-                            for m in 0..=l {
-                                a[l * p + m] += wz * z[m]
-                            }
-                        }
-                    }
-                }
-                *v = if fit == Fit::Constant {
-                    finite((sdy - sy / sw * sd) / sw)?
-                } else {
-                    solve(&mut a, &mut b)?;
-                    if let Some(k) = derivative {
-                        finite(
-                            b[1 + self.continuous.iter().position(|&j| j == k).unwrap()]
-                                / self.h[k],
-                        )?
-                    } else {
-                        b[0]
-                    }
-                }
+                let u = q.row(start + i);
+                self.normal_weights(u, None, &mut weights)?;
+                let mean: f64 = weights.iter().zip(y).map(|(a, b)| a * b).sum();
+                *v = finite(
+                    self.x
+                        .rows()
+                        .zip(&weights)
+                        .zip(y)
+                        .map(|((t, w), val)| {
+                            w * (val - mean) * ((t[k] - u[k]) / self.h[k]) / self.h[k]
+                        })
+                        .sum(),
+                )?;
             }
             Ok(())
         })
@@ -344,8 +325,12 @@ impl Kernel<'_> {
                     *v = sy
                 }
             }
-            for (v, d) in dest.iter_mut().zip(den) {
-                *v = finite(*v / d)?
+            for (i, (v, d)) in dest.iter_mut().zip(den).enumerate() {
+                *v = if d < f64::MIN_POSITIVE {
+                    self.stable_mean(q.row(base + i), y, loo.then_some(base + i))?
+                } else {
+                    finite(*v / d)?
+                }
             }
         }
         Ok(())
@@ -358,15 +343,17 @@ impl Kernel<'_> {
         }
         let ky = y.smooth(hy)?;
         parallel(q.n(), 0., |start, out| {
+            let mut w = vec![0.; y.n()];
             for (i, v) in out.iter_mut().enumerate() {
                 let r = start + i;
-                let (mut sw, mut s) = (0., 0.);
-                for (j, t) in self.x.rows().enumerate() {
-                    let w = self.weight(q.row(r), t);
-                    sw += w;
-                    s += w * ky.weight(at.row(r), y.row(j))
-                }
-                *v = finite(s * ky.scale / sw)?
+                self.normal_weights(q.row(r), None, &mut w)?;
+                *v = finite(
+                    ky.scale
+                        * y.rows()
+                            .zip(&w)
+                            .map(|(t, a)| a * ky.weight(at.row(r), t))
+                            .sum::<f64>(),
+                )?;
             }
             Ok(())
         })
@@ -383,13 +370,8 @@ impl Kernel<'_> {
         parallel(q.n(), 0., |start, out| {
             let mut w = vec![0.; y.len()];
             for (i, v) in out.iter_mut().enumerate() {
-                for (d, t) in w.iter_mut().zip(self.x.rows()) {
-                    *d = self.weight(q.row(start + i), t)
-                }
+                self.normal_weights(q.row(start + i), None, &mut w)?;
                 let sum = w.iter().sum::<f64>();
-                if sum == 0. {
-                    return Err("empty conditional support");
-                }
                 let (mut l, mut h) = (min - 40. * hy, max + 40. * hy);
                 let sign = if tau > 0.5 { -1. } else { 1. };
                 let target = tau.min(1. - tau) * sum;

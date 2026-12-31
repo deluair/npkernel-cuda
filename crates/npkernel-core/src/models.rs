@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Debug)]
 pub struct Partial {
+    pub rank: usize,
+    pub inference: Option<Inference>,
     pub beta: Vec<f64>,
     pub nonlinear: Vec<f64>,
     pub fitted: Vec<f64>,
@@ -9,6 +11,24 @@ pub struct Partial {
 impl Kernel<'_> {
     /// Robinson residualization with one entry of x per linear regressor.
     pub fn partial(&self, y: &[f64], x: &[&[f64]], fit: Fit) -> Result<Partial> {
+        self.partial_impl(y, x, fit, None)
+    }
+    pub fn partial_inference(
+        &self,
+        y: &[f64],
+        x: &[&[f64]],
+        fit: Fit,
+        method: Covariance<'_>,
+    ) -> Result<Partial> {
+        self.partial_impl(y, x, fit, Some(method))
+    }
+    fn partial_impl(
+        &self,
+        y: &[f64],
+        x: &[&[f64]],
+        fit: Fit,
+        method: Option<Covariance<'_>>,
+    ) -> Result<Partial> {
         let p = x.len();
         if p == 0 {
             return Err("missing linear regressors");
@@ -23,16 +43,9 @@ impl Kernel<'_> {
         };
         let ry = residual(y)?;
         let rx = x.iter().map(|v| residual(v)).collect::<Result<Vec<_>>>()?;
-        let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
-        let mut a = vec![0.; p * p];
-        let mut beta = vec![0.; p];
-        for i in 0..p {
-            beta[i] = dot(&rx[i], &ry);
-            for j in 0..=i {
-                a[i * p + j] = dot(&rx[i], &rx[j])
-            }
-        }
-        solve(&mut a, &mut beta)?;
+        let stage = inference::Stage::new(&rx, &ry)?;
+        let inference = method.map(|m| stage.infer(m)).transpose()?;
+        let beta = stage.beta;
         let linear: Vec<_> = (0..y.len())
             .map(|i| x.iter().zip(&beta).map(|(v, b)| v[i] * b).sum::<f64>())
             .collect();
@@ -44,6 +57,8 @@ impl Kernel<'_> {
             .map(|(a, b)| finite(a + b))
             .collect::<Result<_>>()?;
         Ok(Partial {
+            rank: stage.rank,
+            inference,
             beta,
             nonlinear,
             fitted,
@@ -86,6 +101,7 @@ impl Kernel<'_> {
         for row in null.values.chunks_exact_mut(self.x.kinds.len()) {
             row[column] = reference
         }
+        null.lattice = None;
         let restricted = self.regress(y, &null, fit, false)?;
         let statistic = |v: &[f64]| -> Result<f64> {
             let effects = if k == Continuous {

@@ -1,95 +1,332 @@
 {
-  "measured_utc": "2026-12-31T02:07:14.736104+00:00",
-  "kernel": "mixed NW leave-one-out",
-  "n": 10000,
-  "source": "https://vincentarelbundock.github.io/Rdatasets/csv/ggplot2/diamonds.csv",
-  "sha256": "974c2ce1c1ce245508bd357ca11a7fba2b37813ecf0f1158808a9249ebff67a1",
-  "rows": "one-based 1,6,...,49996",
-  "bandwidths": [
-    0.125,
-    0.25,
-    0.5
-  ],
-  "host": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "host": "macOS-27.3.1-arm64-arm-64bit",
   "machine": "arm64",
-  "cpu": "Apple M5 Max",
-  "logical_cpus": 18,
-  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
-  "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
-  "python": "3.13.18",
+  "cpu": "Apple M4",
+  "logical_cpus": 10,
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "rustflags": "-C target-cpu=native",
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "cflags": "-std=c11 -O3 -mcpu=native -pthread -Wall -Wextra -Werror",
+  "python": "3.12.13",
   "numpy": "2.6.0",
   "scipy": "1.18.1",
-  "cli_parity": [
-    "nw",
-    "loo",
-    "linear",
-    "density",
-    "conditional",
-    "quantile",
-    "ls",
-    "kl",
-    "aicc"
-  ],
+  "statsmodels": "0.15.0",
+  "pandas": "3.1.2",
+  "R": "Rscript (R) version 4.6.2 (2026-10-29)",
+  "data": {
+    "ff49_daily_2000_2026.csv.gz": "795ce7d8d97ddba3a6faa6c220104e5f49978e9eca2fe123ffa9cc6d60870beb",
+    "sipp1991_401k.csv": "d4d4a8a4a06f7ebf89b9b9b96139ef0c2ca31178be728770d6c747f8dc8f51c4"
+  },
   "warmups": 1,
-  "seconds": {
-    "rust": [
-      0.030513209,
-      0.029975542,
-      0.028378,
-      0.029604084,
-      0.028227708,
-      0.029716583,
-      0.029555916
+  "runs": 7,
+  "kernel": "mixed NW",
+  "heldout_dates": [
+    20261019,
+    20261030
+  ],
+  "protocol": {
+    "timer": "in-process elapsed, excludes parsing, startup and output; includes aggregation and worker launch",
+    "threads": "native engines min(logical CPUs, ceil(queries/64)); R and SciPy single-thread BLAS",
+    "clang_direct": "pthread tiled pair sweep, integer distance tables",
+    "clang_grouped": "pthread pooled and category cells, integer distance tables",
+    "rust": "scoped pooled and category cells plus repeated training query cache",
+    "R": "base R vector operations per query",
+    "scipy": "blocked squared distances and NumPy reductions",
+    "absolute_tolerance": 1e-10,
+    "sipp": "age, eligibility, education -> participation, all rows",
+    "ff49": "prior return in integer bp, industry, weekday -> return, last 10 dates held out"
+  },
+  "cli_abs_error": {
+    "nw": 3.3306690738754696e-16,
+    "loo": 4.440892098500626e-16,
+    "linear": 4.440892098500626e-16,
+    "density": 2.168404344971009e-18,
+    "conditional": 1.9984014443252818e-15,
+    "quantile": 1.1957101975212936e-13,
+    "ls": 8.326672684688674e-17,
+    "kl": 0.0,
+    "conditional-kl": 1.3877787807814457e-16,
+    "conditional-ls": 1.1102230246251565e-15,
+    "aicc": 0.0,
+    "beta": 2.220446049250313e-16,
+    "hc0": 6.071532165918825e-18,
+    "hc0_se": 4.163336342344337e-17,
+    "hc1": 5.204170427930421e-18,
+    "hc1_se": 2.7755575615628914e-17,
+    "hc2": 4.336808689942018e-18,
+    "hc2_se": 2.7755575615628914e-17,
+    "hc3": 6.071532165918825e-18,
+    "hc3_se": 2.7755575615628914e-17,
+    "hac": 6.938893903907228e-18,
+    "hac_se": 2.7755575615628914e-17,
+    "crv1": 4.336808689942018e-18,
+    "crv1_se": 0.0,
+    "crv2": 2.42861286636753e-17,
+    "crv2_se": 1.249000902703301e-16,
+    "crv3": 2.949029909160572e-17,
+    "crv3_se": 1.5265566588595902e-16
+  },
+  "robinson_hc3": {
+    "beta": [
+      0.7088866709151582,
+      -0.036014423789781314
     ],
-    "clang": [
-      0.20392300002276897,
-      0.1903429999947548,
-      0.19179800001438707,
-      0.1943270000629127,
-      0.19877699995413423,
-      0.19202700001187623,
-      0.19098299997858703
+    "condition": 1.2940264905757901,
+    "covariance": [
+      5.771345704149272e-05,
+      -8.002319252474475e-06,
+      -8.002319252474479e-06,
+      5.929830909728565e-05
     ],
-    "scipy": [
-      0.4115466659422964,
-      0.5066231660312042,
-      0.41776687500532717,
-      0.4029354170197621,
-      0.3967399999964982,
-      0.39492975000757724,
-      0.4218153749825433
+    "dropped": 0,
+    "max_leverage": 0.000628609343235779,
+    "n": 9915,
+    "rank": 2,
+    "rss": 764.1329701207567,
+    "se": [
+      0.007596937346160801,
+      0.007700539532869476
     ]
   },
-  "median_seconds": {
-    "rust": 0.029604084,
-    "clang": 0.19202700001187623,
-    "scipy": 0.4115466659422964
-  },
-  "speedup": {
-    "clang": 6.486503686851997,
-    "scipy": 13.901685522250794
-  },
-  "checksums": {
-    "rust": {
-      "sum": 40568421.346188284,
-      "sum_hex": "0x1.358332ac4fe5dp+25",
-      "max_abs_error": 0.0,
-      "fixed_point_sum": 405684213443,
-      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
+  "workloads": {
+    "sipp": {
+      "training": 9915,
+      "queries": 9915,
+      "loo": true,
+      "bandwidths": [
+        4,
+        0.25,
+        0.5
+      ],
+      "input_sha256": "f4d31bed343489f4e37ed7f8bc7399dc97e5b9fdba1f46c4942b28ba3164f6f7",
+      "times_ms": {
+        "rust": [
+          0.528667,
+          0.516292,
+          0.512333,
+          0.510125,
+          0.5241659999999999,
+          0.536333,
+          0.541625
+        ],
+        "clang_direct": [
+          20.868999999947846,
+          21.27000002656132,
+          21.03299996815622,
+          21.12599997781217,
+          21.200000075623393,
+          21.160000003874302,
+          21.09400008339435
+        ],
+        "clang_grouped": [
+          2.0180001156404614,
+          1.993000041693449,
+          1.9940000493079424,
+          2.0089999306946993,
+          1.9910000264644623,
+          1.9999999785795808,
+          1.9959999481216073
+        ],
+        "R": [
+          1191.0000000000002,
+          1211.9999999999998,
+          1214.9999999999998,
+          1209.0000000000005,
+          1194.9999999999993,
+          1207.0000000000007,
+          1217.0000000000005
+        ],
+        "scipy": [
+          485.70449999533594,
+          481.71420802827924,
+          484.13574998266995,
+          481.23779194429517,
+          492.99474991858006,
+          489.17162499856204,
+          482.6100829523057
+        ]
+      },
+      "median_ms": {
+        "rust": 0.5241659999999999,
+        "clang_direct": 21.12599997781217,
+        "clang_grouped": 1.9959999481216073,
+        "R": 1209.0000000000005,
+        "scipy": 484.13574998266995
+      },
+      "speedup": {
+        "rust": 1.0,
+        "clang_direct": 40.30402578155045,
+        "clang_grouped": 3.807953869807671,
+        "R": 2306.521216561167,
+        "scipy": 923.6305864605298
+      },
+      "checks": {
+        "rust": {
+          "sum": 2432.237252700673,
+          "sum_hex": "0x1.30079792f9c8ep+11",
+          "sum_error": 0.0,
+          "max_abs_error": 0.0,
+          "sha256_f64le": "ce8bce48c9fb8514e98b6056cd28d656e86fd9ae34c20c27e1b78ba5a145dfe6"
+        },
+        "clang_direct": {
+          "sum": 2432.237252700673,
+          "sum_hex": "0x1.30079792f9c8ep+11",
+          "sum_error": 0.0,
+          "max_abs_error": 1.887379141862766e-15,
+          "sha256_f64le": "7057c3c234b17b61245991cb8ec4b3112fcf65ff1944119f952740d681658db5"
+        },
+        "clang_grouped": {
+          "sum": 2432.237252700673,
+          "sum_hex": "0x1.30079792f9c8ep+11",
+          "sum_error": 0.0,
+          "max_abs_error": 3.3306690738754696e-16,
+          "sha256_f64le": "cdf5bcda72ca695d7182119e253965e107a52d73b140828a9c63967ef0a26ba9"
+        },
+        "R": {
+          "sum": 2432.237252700668,
+          "sum_hex": "0x1.30079792f9c83p+11",
+          "sum_error": 5.002220859751105e-12,
+          "max_abs_error": 1.2656542480726785e-14,
+          "sha256_f64le": "d92a177b51c85d2e5f00d8e1df103eca5ea38f3c8733a8221bc9375eeb32684e"
+        },
+        "scipy": {
+          "sum": 2432.2372527006723,
+          "sum_hex": "0x1.30079792f9c8dp+11",
+          "sum_error": 4.547473508864641e-13,
+          "max_abs_error": 4.440892098500626e-16,
+          "sha256_f64le": "7a96c3385242d8e758afab5c56baa4f86c7a48ac3e5aee9e386ce6bc15f1af87"
+        }
+      },
+      "findings": {
+        "response_mean": 0.2616238023197176,
+        "prediction_mean": 0.24530885049931142,
+        "mse": 0.10856003005251665,
+        "0": {
+          "n": 6233,
+          "observed": 0.0,
+          "predicted": 0.1157267275216094
+        },
+        "1": {
+          "n": 3682,
+          "observed": 0.7045084193373167,
+          "predicted": 0.4646693536280503
+        }
+      }
     },
-    "clang": {
-      "sum": 40568421.346188284,
-      "sum_hex": "0x1.358332ac4fe5dp+25",
-      "max_abs_error": 5.4569682106375694e-12,
-      "fixed_point_sum": 405684213443,
-      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
-    },
-    "scipy": {
-      "sum": 40568421.34618831,
-      "sum_hex": "0x1.358332ac4fe60p+25",
-      "max_abs_error": 2.4010660126805305e-10,
-      "fixed_point_sum": 405684213443,
-      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
+    "ff49": {
+      "training": 330113,
+      "queries": 490,
+      "loo": false,
+      "bandwidths": [
+        100,
+        0.25,
+        0.5
+      ],
+      "input_sha256": "91cad4455f05cfe47ba6786175bd5002b6a97c7913ccc6286c308278ed0e03c0",
+      "times_ms": {
+        "rust": [
+          2.842542,
+          2.67325,
+          2.629125,
+          2.6374589999999998,
+          2.657416,
+          2.613917,
+          2.646708
+        ],
+        "clang_direct": [
+          40.93700007069856,
+          38.23000006377697,
+          40.136999916285276,
+          40.139000047929585,
+          40.092999930493534,
+          40.336000034585595,
+          38.34800003096461
+        ],
+        "clang_grouped": [
+          3.2029999420046806,
+          2.9899999499320984,
+          2.953000017441809,
+          2.943999948911369,
+          2.9410000424832106,
+          2.92899995110929,
+          2.949999994598329
+        ],
+        "R": [
+          1953.0000000000002,
+          1947.0,
+          1948.9999999999998,
+          1942.9999999999995,
+          1944.000000000001,
+          1943.999999999999,
+          1995.000000000001
+        ],
+        "scipy": [
+          927.2314589470625,
+          924.5200420264155,
+          925.6342499284074,
+          925.4017919301987,
+          925.2901659347117,
+          925.7329580141231,
+          926.450541941449
+        ]
+      },
+      "median_ms": {
+        "rust": 2.646708,
+        "clang_direct": 40.136999916285276,
+        "clang_grouped": 2.949999994598329,
+        "R": 1947.0,
+        "scipy": 925.6342499284074
+      },
+      "speedup": {
+        "rust": 1.0,
+        "clang_direct": 15.164876486671472,
+        "clang_grouped": 1.1145921630184854,
+        "R": 735.6308289391955,
+        "scipy": 349.73040090875435
+      },
+      "checks": {
+        "rust": {
+          "sum": 0.20643023768400262,
+          "sum_hex": "0x1.a6c4e57e10fe9p-3",
+          "sum_error": 0.0,
+          "max_abs_error": 0.0,
+          "sha256_f64le": "42067de783307769c8b456a9314c2b93eebcc4c8d277fc446c2f4daf70eb8ee8"
+        },
+        "clang_direct": {
+          "sum": 0.2064302376840009,
+          "sum_hex": "0x1.a6c4e57e10fabp-3",
+          "sum_error": 1.7208456881689926e-15,
+          "max_abs_error": 2.5587171270657905e-16,
+          "sha256_f64le": "802e595dfd6e15d81dcd1473873c24624e902c97fbaac6c7da8594c659b1f7e8"
+        },
+        "clang_grouped": {
+          "sum": 0.20643023768400262,
+          "sum_hex": "0x1.a6c4e57e10fe9p-3",
+          "sum_error": 0.0,
+          "max_abs_error": 8.673617379884035e-19,
+          "sha256_f64le": "c0c459f4e4abad128b3643461b618e90aa7dbafb1a0f2b9c82c3d22bfd7960de"
+        },
+        "R": {
+          "sum": 0.20643023768398416,
+          "sum_hex": "0x1.a6c4e57e10d50p-3",
+          "sum_error": 1.8457457784393227e-14,
+          "max_abs_error": 6.561591547882273e-16,
+          "sha256_f64le": "e1a5c203482fbdb95b7a2d95cf884ba2f277a66cefbce4c2dfbb97924fb53034"
+        },
+        "scipy": {
+          "sum": 0.20643023768400262,
+          "sum_hex": "0x1.a6c4e57e10fe9p-3",
+          "sum_error": 0.0,
+          "max_abs_error": 4.336808689942018e-18,
+          "sha256_f64le": "ad3eabf3ce3aad1edf791d6ff9700e263cc5988a04b932f5484b6290ee438bb6"
+        }
+      },
+      "findings": {
+        "response_mean": 0.0009299999999999999,
+        "prediction_mean": 0.00042128619935510745,
+        "mse": 0.00034303493895643326
+      }
     }
-  }
+  },
+  "measured_utc": "2026-12-31T05:34:56.378068+00:00"
 }

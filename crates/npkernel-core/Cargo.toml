@@ -4,3 +4,13 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/deluair/npkernel-cuda"
+
+[dependencies]
+csv = "1.4.0"
+flate2 = "1.2.0"
+nalgebra = { version = "0.34", default-features = false, features = ["std"] }
+serde_json = "1.0.158"
+
+[features]
+cuda = []
+cv-host-test = []

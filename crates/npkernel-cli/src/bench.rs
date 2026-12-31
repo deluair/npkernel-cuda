@@ -4,20 +4,38 @@ use std::{
     io::{self, BufRead},
     time::Instant,
 };
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let n: usize = args[0].parse()?;
+    let m: usize = args[1].parse()?;
+    let kinds = vec![Continuous, Unordered(args[3].parse()?), Ordered];
     let mut x = Vec::new();
     let mut y = Vec::new();
     for line in io::stdin().lock().lines() {
-        let line = line.unwrap();
-        let mut row = line.split_whitespace().map(|s| s.parse::<f64>().unwrap());
-        x.extend(row.by_ref().take(3));
-        y.push(row.next().unwrap());
+        let row = line?
+            .split_whitespace()
+            .map(str::parse::<f64>)
+            .collect::<Result<Vec<_>, _>>()?;
+        assert_eq!(row.len(), 4);
+        x.extend_from_slice(&row[..3]);
+        y.push(row[3]);
     }
-    let data = Data::new(vec![Continuous, Unordered(5), Ordered], x).unwrap();
-    let kernel = data.smooth(&[0.125, 0.25, 0.5]).unwrap();
+    assert_eq!(y.len(), n + m);
+    let query = if m == 0 {
+        None
+    } else {
+        Some(Data::new(kinds.clone(), x.split_off(3 * n))?)
+    };
+    let data = Data::new(kinds, x)?;
+    let kernel = data.smooth(&[args[2].parse()?, 0.25, 0.5])?;
     for run in 0..8 {
         let start = Instant::now();
-        let out = black_box(kernel.regress(&y, &data, Fit::Constant, true).unwrap());
+        let out = black_box(kernel.regress(
+            &y[..n],
+            query.as_ref().unwrap_or(&data),
+            Fit::Constant,
+            m == 0,
+        )?);
         let elapsed = start.elapsed().as_secs_f64();
         if run > 0 {
             println!("{elapsed}")
@@ -28,4 +46,5 @@ fn main() {
             }
         }
     }
+    Ok(())
 }

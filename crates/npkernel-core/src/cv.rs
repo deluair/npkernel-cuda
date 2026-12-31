@@ -42,35 +42,6 @@ impl Kernel<'_> {
             })
             .product()
     }
-    fn leverage(&self) -> Result<f64> {
-        let p = self.continuous.len() + 1;
-        let diag = parallel(self.x.n(), 0., |start, out| {
-            let mut a = vec![0.; p * p];
-            let mut b = vec![0.; p];
-            let mut z = vec![1.; p];
-            for (r, v) in out.iter_mut().enumerate() {
-                let u = self.x.row(start + r);
-                a.fill(0.);
-                b.fill(0.);
-                b[0] = self.weight(u, u);
-                for t in self.x.rows() {
-                    let w = self.weight(u, t);
-                    for (i, &k) in self.continuous.iter().enumerate() {
-                        z[i + 1] = (t[k] - u[k]) / self.h[k]
-                    }
-                    for i in 0..p {
-                        for j in 0..=i {
-                            a[i * p + j] += w * z[i] * z[j]
-                        }
-                    }
-                }
-                solve(&mut a, &mut b)?;
-                *v = b[0];
-            }
-            Ok(())
-        })?;
-        Ok(diag.iter().sum())
-    }
 }
 impl Data {
     /// Conditional objectives take predictor bandwidths followed by response bandwidths.
@@ -89,29 +60,27 @@ impl Data {
         match obj {
             Lscv(y, fit) | Aicc(y, fit) => {
                 let loo = matches!(obj, Lscv(..));
-                let pred = k.regress(y, self, fit, loo)?;
+                if loo {
+                    let pred = k.regress(y, self, fit, true)?;
+                    return finite(
+                        y.iter()
+                            .zip(pred)
+                            .map(|(a, b)| (a - b).powi(2))
+                            .sum::<f64>()
+                            / nf,
+                    );
+                }
+                let diag = match fit {
+                    Fit::Constant => k.nw_diagnostics(y)?,
+                    Fit::Linear => k.local_diagnostics(y)?,
+                };
+                let tr = diag.iter().map(|v| v.leverage).sum::<f64>();
                 let mse = y
                     .iter()
-                    .zip(pred)
-                    .map(|(a, b)| (a - b).powi(2))
+                    .zip(diag)
+                    .map(|(a, b)| (a - b.estimate).powi(2))
                     .sum::<f64>()
                     / nf;
-                if loo {
-                    return finite(mse);
-                }
-                let tr = if fit == Fit::Linear {
-                    k.leverage()?
-                } else {
-                    parallel(n, 0., |start, out| {
-                        for (r, v) in out.iter_mut().enumerate() {
-                            let u = self.row(start + r);
-                            *v = k.weight(u, u) / self.rows().map(|t| k.weight(u, t)).sum::<f64>();
-                        }
-                        Ok(())
-                    })?
-                    .iter()
-                    .sum()
-                };
                 if nf <= tr + 2. {
                     return Err("insufficient AICc degrees of freedom");
                 }
@@ -137,9 +106,22 @@ impl Data {
                                 }
                             }
                         }
-                        for (v, c) in dest.iter_mut().zip(overlaps) {
+                        for (r, (v, c)) in dest.iter_mut().zip(overlaps).enumerate() {
                             let f = *v * k.scale / (nf - 1.);
-                            *v = if ls { c / nf - 2. * f } else { -f.ln() }
+                            *v = if ls {
+                                c / nf - 2. * f
+                            } else if f.is_normal() {
+                                -f.ln()
+                            } else {
+                                let i = start + 16 * block + r;
+                                (nf - 1.).ln()
+                                    - k.log_scale()
+                                    - stable::log_sum(
+                                        (0..n)
+                                            .filter(|&j| j != i)
+                                            .map(|j| k.log_weight(self.row(i), self.row(j))),
+                                    )?
+                            }
                         }
                     }
                     Ok(())
@@ -156,13 +138,12 @@ impl Data {
                     let mut w = vec![0.; n];
                     for (r, v) in out.iter_mut().enumerate() {
                         let i = start + r;
-                        let (mut s, mut d) = (0., 0.);
-                        for (j, t) in self.rows().enumerate() {
-                            w[j] = if i == j { 0. } else { k.weight(self.row(i), t) };
-                            s += w[j];
-                            d += w[j] * ky.weight(y.row(i), y.row(j))
+                        k.normal_weights(self.row(i), Some(i), &mut w)?;
+                        let mut d = 0.;
+                        for (j, &weight) in w.iter().enumerate() {
+                            d += weight * ky.weight(y.row(i), y.row(j))
                         }
-                        let f = d * ky.scale / s;
+                        let f = d * ky.scale;
                         *v = if ls {
                             let mut integral = 0.;
                             for j in 0..n {
@@ -174,9 +155,20 @@ impl Data {
                                     integral += 2. * w[j] * w[l] * ky.overlap(y.row(j), y.row(l))
                                 }
                             }
-                            integral / s / s - 2. * f
-                        } else {
+                            integral - 2. * f
+                        } else if f.is_normal() {
                             -f.ln()
+                        } else {
+                            let terms = || {
+                                (0..n)
+                                    .filter(|&j| j != i)
+                                    .map(|j| (j, k.log_weight(self.row(i), self.row(j))))
+                            };
+                            stable::log_sum(terms().map(|(_, a)| a))?
+                                - ky.log_scale()
+                                - stable::log_sum(
+                                    terms().map(|(j, a)| a + ky.log_weight(y.row(i), y.row(j))),
+                                )?
                         }
                     }
                     Ok(())

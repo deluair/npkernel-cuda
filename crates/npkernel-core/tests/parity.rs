@@ -1,4 +1,4 @@
-// ggplot2 diamonds rows 1–8, as pinned by benchmarks/check.py.
+// ggplot2 diamonds rows 1–8, retained as a small regression fixture.
 use npkernel_core::{Data, Fit, Index, Kind::*, Objective::*, Search};
 const CARAT: [f64; 8] = [0.23, 0.21, 0.23, 0.29, 0.31, 0.24, 0.24, 0.26];
 const PRICE: [f64; 8] = [326., 326., 327., 334., 335., 336., 336., 337.];
