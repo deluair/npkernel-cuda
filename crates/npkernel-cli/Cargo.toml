@@ -1,0 +1,17 @@
+[package]
+name = "npkernel-cli"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/deluair/npkernel-cuda"
+
+[dependencies]
+npkernel-core = { path = "../npkernel-core" }
+
+[[bin]]
+name = "npkernel"
+path = "src/main.rs"
+
+[[bin]]
+name = "bench"
+path = "src/bench.rs"

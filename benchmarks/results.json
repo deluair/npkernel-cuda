@@ -1,0 +1,95 @@
+{
+  "measured_utc": "2026-12-31T02:07:14.736104+00:00",
+  "kernel": "mixed NW leave-one-out",
+  "n": 10000,
+  "source": "https://vincentarelbundock.github.io/Rdatasets/csv/ggplot2/diamonds.csv",
+  "sha256": "974c2ce1c1ce245508bd357ca11a7fba2b37813ecf0f1158808a9249ebff67a1",
+  "rows": "one-based 1,6,...,49996",
+  "bandwidths": [
+    0.125,
+    0.25,
+    0.5
+  ],
+  "host": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu": "Apple M5 Max",
+  "logical_cpus": 18,
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+  "python": "3.13.18",
+  "numpy": "2.6.0",
+  "scipy": "1.18.1",
+  "cli_parity": [
+    "nw",
+    "loo",
+    "linear",
+    "density",
+    "conditional",
+    "quantile",
+    "ls",
+    "kl",
+    "aicc"
+  ],
+  "warmups": 1,
+  "seconds": {
+    "rust": [
+      0.030513209,
+      0.029975542,
+      0.028378,
+      0.029604084,
+      0.028227708,
+      0.029716583,
+      0.029555916
+    ],
+    "clang": [
+      0.20392300002276897,
+      0.1903429999947548,
+      0.19179800001438707,
+      0.1943270000629127,
+      0.19877699995413423,
+      0.19202700001187623,
+      0.19098299997858703
+    ],
+    "scipy": [
+      0.4115466659422964,
+      0.5066231660312042,
+      0.41776687500532717,
+      0.4029354170197621,
+      0.3967399999964982,
+      0.39492975000757724,
+      0.4218153749825433
+    ]
+  },
+  "median_seconds": {
+    "rust": 0.029604084,
+    "clang": 0.19202700001187623,
+    "scipy": 0.4115466659422964
+  },
+  "speedup": {
+    "clang": 6.486503686851997,
+    "scipy": 13.901685522250794
+  },
+  "checksums": {
+    "rust": {
+      "sum": 40568421.346188284,
+      "sum_hex": "0x1.358332ac4fe5dp+25",
+      "max_abs_error": 0.0,
+      "fixed_point_sum": 405684213443,
+      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
+    },
+    "clang": {
+      "sum": 40568421.346188284,
+      "sum_hex": "0x1.358332ac4fe5dp+25",
+      "max_abs_error": 5.4569682106375694e-12,
+      "fixed_point_sum": 405684213443,
+      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
+    },
+    "scipy": {
+      "sum": 40568421.34618831,
+      "sum_hex": "0x1.358332ac4fe60p+25",
+      "max_abs_error": 2.4010660126805305e-10,
+      "fixed_point_sum": 405684213443,
+      "fixed_point_sha256": "228864c20eff974b20830f1b829bc7fc260a2a4b4f0ba984a25a50cc675abe8c"
+    }
+  }
+}
